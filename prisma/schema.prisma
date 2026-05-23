@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now())
+
+  @@map("users")
+}
+
+model Department {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name_en       String
+  name_ne       String
+  description_en String?
+  description_ne String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  jobs Job[]
+
+  @@map("departments")
+}
+
+enum JobLevel {
+  JUNIOR
+  MID
+  SENIOR
+  LEAD
+}
+
+enum JobStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+model Job {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  title_en         String
+  title_ne         String
+  description_en   String
+  description_ne   String
+  requirements_en  String
+  requirements_ne  String
+  level            JobLevel
+  isTalentPool     Boolean   @default(false)
+  status           JobStatus @default(DRAFT)
+  closesAt         DateTime?
+  departmentId     String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  department   Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([departmentId])
+  @@index([status])
+  @@map("jobs")
+}
+
+enum ApplicationStatus {
+  RECEIVED
+  REVIEWING
+  SHORTLISTED
+  REJECTED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Application {
+  id            String            @id @default(cuid())
+  jobId         String
+
+  // Contact
+  applicantName  String
+  applicantEmail String
+  applicantPhone String
+
+  // Identity
+  dob                DateTime?
+  gender             Gender?
+  citizenshipNumber  String?
+  citizenshipIssuedDate  String?
+  citizenshipIssuedOffice String?
+
+  // Permanent Address
+  permanentProvince      String?
+  permanentDistrict      String?
+  permanentMunicipality  String?
+  permanentWard          String?
+  permanentStreet        String?
+
+  // Temporary Address
+  sameAsPermanent        Boolean @default(false)
+  temporaryProvince      String?
+  temporaryDistrict      String?
+  temporaryMunicipality  String?
+  temporaryWard          String?
+  temporaryStreet        String?
+
+  // Professional
+  languages         String?
+  salaryExpectation String?
+  education         String?
+  experienceYears   String?
+
+  // Application
+  cvUrl         String?
+  coverLetter   String?
+  status        ApplicationStatus @default(RECEIVED)
+  createdAt     DateTime          @default(now())
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([applicantEmail, jobId])
+  @@index([jobId])
+  @@index([status])
+  @@map("applications")
+}

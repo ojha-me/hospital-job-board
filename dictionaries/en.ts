@@ -1,7 +1,9 @@
 export const en = {
+  brandName: "Hospital Jobs",
   nav: {
     jobs: "Jobs",
     admin: "Admin",
+    myApplications: "My Applications",
     talentPool: "Talent Pool",
     activeVacancies: "Active Vacancies",
     departments: "Departments",
@@ -148,6 +150,16 @@ export const en = {
       FEMALE: "Female",
       OTHER: "Other",
     },
+    closesAt: "Closing Date",
+    noDeadline: "Open",
+    search: "Search",
+    exportCsv: "Export CSV",
+    bulkStatus: "Bulk Status Change",
+    selected: "selected",
+    jobCount: "job(s)",
+    applicationCount: "application(s)",
+    cascadeWarning: "This department has",
+    cascadeWarningEnd: "Deleting it will permanently remove all associated data.",
   },
   home: {
     heroTagline: "Official Healthcare Recruitment Portal",
@@ -202,6 +214,24 @@ export const en = {
     saveError: "Failed to save. Please try again.",
     deleteSuccess: "Deleted successfully.",
     deleteError: "Failed to delete. Please try again.",
+    prev: "Previous",
+    next: "Next",
+    page: "Page",
+    of: "of",
+    showing: "Showing",
+  },
+  myApplications: {
+    title: "My Applications",
+    noApplications: "You haven't applied for any positions yet.",
+    position: "Position",
+    status: "Status",
+    appliedOn: "Applied On",
+    viewDetails: "View Details",
+  },
+  notFound: {
+    title: "Page Not Found",
+    desc: "The page you are looking for does not exist.",
+    back: "Go to Homepage",
   },
 };
 

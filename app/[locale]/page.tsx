@@ -4,10 +4,11 @@ import { getJobs } from "@/lib/actions/jobs";
 import { getDepartments } from "@/lib/actions/departments";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import type { Locale } from "@/i18n-config";
 
 export default async function HomePage({ params: { locale } }: { params: { locale: string } }) {
   const [dict, jobsRes, depsRes] = await Promise.all([
-    getDictionary(locale as any),
+    getDictionary(locale as Locale),
     getJobs(),
     getDepartments(),
   ]);
@@ -38,7 +39,7 @@ export default async function HomePage({ params: { locale } }: { params: { local
             {dict.home.heroTagline}
           </div>
           <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Hospital Job Board
+            {dict.brandName}
           </h1>
           <p className="mt-1 text-xl font-semibold text-blue-200">अस्पताल रोजगार बोर्ड</p>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-blue-100/80">

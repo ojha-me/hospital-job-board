@@ -18,7 +18,7 @@ export function PublicNavbar({ locale, dict }: { locale: string; dict: Dictionar
     <header className="border-b bg-background">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href={`/${locale}`} className="text-xl font-bold tracking-tight text-primary">
-          Hospital Jobs
+          {dict.brandName}
         </Link>
         <nav className="flex items-center gap-4">
           <Link href={`/${locale}/jobs`} className="text-sm font-medium text-foreground/80 hover:text-foreground">
@@ -28,6 +28,12 @@ export function PublicNavbar({ locale, dict }: { locale: string; dict: Dictionar
           {isAdmin && (
             <Link href={`/${locale}/admin`} className="text-sm font-medium text-foreground/80 hover:text-foreground">
               {dict.nav.admin}
+            </Link>
+          )}
+
+          {session && !isAdmin && (
+            <Link href={`/${locale}/my-applications`} className="text-sm font-medium text-foreground/80 hover:text-foreground">
+              {dict.nav.myApplications}
             </Link>
           )}
 

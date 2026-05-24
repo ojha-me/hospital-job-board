@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { i18n } from "@/i18n-config";
+import { i18n, type Locale } from "@/i18n-config";
 import { getDictionary } from "@/lib/dictionaries";
 import { PublicNavbar } from "@/components/public/navbar";
 import { PublicFooter } from "@/components/public/footer";
@@ -22,7 +22,7 @@ export default async function LocaleLayout({
   children: React.ReactNode;
   params: { locale: string };
 }) {
-  const dict = await getDictionary(locale as any);
+  const dict = await getDictionary(locale as Locale);
 
   return (
     <html lang={locale}>

@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useParams } from "next/navigation";
 import {
   getDepartments,
+  getDepartmentStats,
   createDepartment,
   updateDepartment,
   deleteDepartment,
@@ -19,16 +20,20 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/use-toast";
 import type { Dictionary } from "@/dictionaries/en";
 import type { DepartmentInput } from "@/lib/validations";
+import type { Prisma } from "@prisma/client";
+
+type Department = Prisma.DepartmentGetPayload<Record<string, never>>;
 
 export default function DepartmentsPage() {
   const { locale } = useParams<{ locale: string }>();
   const { toast } = useToast();
   const [dict, setDict] = useState<Dictionary | null>(null);
-  const [departments, setDepartments] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteStats, setDeleteStats] = useState<{ jobCount: number; applicationCount: number } | null>(null);
   const [form, setForm] = useState<DepartmentInput>({
     name_en: "",
     name_ne: "",
@@ -44,7 +49,7 @@ export default function DepartmentsPage() {
         getDepartments(),
       ]);
       setDict(d as Dictionary);
-      setDepartments(deps.data || []);
+      setDepartments((deps.data || []) as Department[]);
       setLoading(false);
     }
     load();
@@ -55,7 +60,7 @@ export default function DepartmentsPage() {
     setEditingId(null);
   }
 
-  function onEdit(dep: any) {
+  function onEdit(dep: Department) {
     setEditingId(dep.id);
     setForm({
       name_en: dep.name_en,
@@ -64,6 +69,15 @@ export default function DepartmentsPage() {
       description_ne: dep.description_ne || "",
     });
     setOpen(true);
+  }
+
+  async function onDeleteClick(id: string) {
+    setDeleteId(id);
+    setDeleteStats(null);
+    const stats = await getDepartmentStats(id);
+    if (stats.success && stats.data) {
+      setDeleteStats(stats.data);
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -75,7 +89,7 @@ export default function DepartmentsPage() {
         setOpen(false);
         resetForm();
         const deps = await getDepartments();
-        setDepartments(deps.data || []);
+        setDepartments((deps.data || []) as Department[]);
         toast({ variant: "success", title: dict!.common.saveSuccess });
       } else {
         toast({ variant: "destructive", title: dict!.common.saveError });
@@ -88,9 +102,10 @@ export default function DepartmentsPage() {
     startTransition(async () => {
       const result = await deleteDepartment(deleteId);
       setDeleteId(null);
+      setDeleteStats(null);
       if (result.success) {
         const deps = await getDepartments();
-        setDepartments(deps.data || []);
+        setDepartments((deps.data || []) as Department[]);
         toast({ variant: "success", title: dict!.common.deleteSuccess });
       } else {
         toast({ variant: "destructive", title: dict!.common.deleteError });
@@ -98,7 +113,18 @@ export default function DepartmentsPage() {
     });
   }
 
-  if (!dict) return null;
+  if (!dict) {
+    return (
+      <div>
+        <Skeleton className="mb-4 h-8 w-48" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  const deleteDescription = deleteStats
+    ? `${dict.admin.cascadeWarning} ${deleteStats.jobCount} ${dict.admin.jobCount} and ${deleteStats.applicationCount} ${dict.admin.applicationCount}. ${dict.admin.cascadeWarningEnd}`
+    : dict.admin.confirmDeleteDesc;
 
   return (
     <div>
@@ -139,7 +165,7 @@ export default function DepartmentsPage() {
                       <Button
                         variant="destructive"
                         size="sm"
-                        onClick={() => setDeleteId(dep.id)}
+                        onClick={() => onDeleteClick(dep.id)}
                         disabled={isPending}
                       >
                         {dict.admin.delete}
@@ -189,9 +215,9 @@ export default function DepartmentsPage() {
 
       <ConfirmDialog
         open={!!deleteId}
-        onOpenChange={(open) => !open && setDeleteId(null)}
+        onOpenChange={(open) => { if (!open) { setDeleteId(null); setDeleteStats(null); } }}
         title={dict.admin.confirmDeleteTitle}
-        description={dict.admin.confirmDeleteDesc}
+        description={deleteDescription}
         confirmLabel={dict.admin.delete}
         cancelLabel={dict.admin.cancel}
         onConfirm={onDeleteConfirm}

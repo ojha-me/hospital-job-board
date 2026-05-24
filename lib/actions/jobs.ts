@@ -75,7 +75,10 @@ export async function createJob(input: JobInput) {
       slug = `${baseSlug}-${Date.now()}`;
     }
 
-    const job = await prisma.job.create({ data: { ...parsed, slug } });
+    const { closesAt, ...rest } = parsed;
+    const job = await prisma.job.create({
+      data: { ...rest, slug, closesAt: closesAt ? new Date(closesAt) : null },
+    });
     revalidatePath("/[locale]/admin/jobs");
     revalidatePath("/[locale]/jobs");
     return { success: true, data: job };
@@ -99,7 +102,11 @@ export async function updateJob(id: string, input: JobInput) {
       slug = `${baseSlug}-${Date.now()}`;
     }
 
-    const job = await prisma.job.update({ where: { id }, data: { ...parsed, slug } });
+    const { closesAt, ...rest } = parsed;
+    const job = await prisma.job.update({
+      where: { id },
+      data: { ...rest, slug, closesAt: closesAt ? new Date(closesAt) : null },
+    });
     revalidatePath("/[locale]/admin/jobs");
     revalidatePath("/[locale]/jobs");
     return { success: true, data: job };

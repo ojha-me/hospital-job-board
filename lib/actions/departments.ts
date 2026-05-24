@@ -73,6 +73,19 @@ export async function updateDepartment(id: string, input: DepartmentInput) {
   }
 }
 
+export async function getDepartmentStats(id: string) {
+  try {
+    const [jobCount, applicationCount] = await prisma.$transaction([
+      prisma.job.count({ where: { departmentId: id } }),
+      prisma.application.count({ where: { job: { departmentId: id } } }),
+    ]);
+    return { success: true, data: { jobCount, applicationCount } };
+  } catch (error) {
+    console.error("getDepartmentStats error:", error);
+    return { success: false, error: "Failed to fetch stats" };
+  }
+}
+
 export async function deleteDepartment(id: string) {
   try {
     await prisma.department.delete({ where: { id } });

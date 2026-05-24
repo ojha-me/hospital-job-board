@@ -29,7 +29,7 @@ export const authOptions: AuthOptions = {
         // Regular user check via DB
         try {
           const user = await prisma.user.findUnique({
-            where: { email: credentials.username },
+            where: { email: credentials.username.toLowerCase() },
           });
           if (user && verifyPassword(credentials.password, user.password)) {
             return { id: user.id, name: user.name, email: user.email, role: user.role };

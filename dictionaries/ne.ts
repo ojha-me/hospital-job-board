@@ -1,9 +1,11 @@
 import type { Dictionary } from "./en";
 
 export const ne: Dictionary = {
+  brandName: "अस्पताल रोजगार बोर्ड",
   nav: {
     jobs: "जागिरहरू",
     admin: "प्रशासन",
+    myApplications: "मेरो आवेदनहरू",
     talentPool: "प्रतिभा पूल",
     activeVacancies: "सक्रिय रिक्त पदहरू",
     departments: "विभागहरू",
@@ -150,6 +152,16 @@ export const ne: Dictionary = {
       FEMALE: "महिला",
       OTHER: "अन्य",
     },
+    closesAt: "बन्द मिति",
+    noDeadline: "खुला",
+    search: "खोज्नुहोस्",
+    exportCsv: "CSV निर्यात",
+    bulkStatus: "सामूहिक स्थिति परिवर्तन",
+    selected: "चयन गरिएको",
+    jobCount: "जागिर",
+    applicationCount: "आवेदन",
+    cascadeWarning: "यस विभागमा",
+    cascadeWarningEnd: "मेटाउँदा सम्बन्धित सबै डाटा स्थायी रूपमा हटाइनेछ।",
   },
   home: {
     heroTagline: "आधिकारिक स्वास्थ्यसेवा भर्ती पोर्टल",
@@ -204,5 +216,23 @@ export const ne: Dictionary = {
     saveError: "सुरक्षित गर्न असफल भयो। पुनः प्रयास गर्नुहोस्।",
     deleteSuccess: "सफलतापूर्वक मेटाइयो।",
     deleteError: "मेटाउन असफल भयो। पुनः प्रयास गर्नुहोस्।",
+    prev: "अघिल्लो",
+    next: "अर्को",
+    page: "पृष्ठ",
+    of: "को",
+    showing: "देखाइँदै",
+  },
+  myApplications: {
+    title: "मेरो आवेदनहरू",
+    noApplications: "तपाईंले अहिलेसम्म कुनै पदको लागि आवेदन दिनुभएको छैन।",
+    position: "पद",
+    status: "स्थिति",
+    appliedOn: "आवेदन मिति",
+    viewDetails: "विवरण हेर्नुहोस्",
+  },
+  notFound: {
+    title: "पृष्ठ फेला परेन",
+    desc: "तपाईंले खोज्नुभएको पृष्ठ अवस्थित छैन।",
+    back: "गृहपृष्ठमा जानुहोस्",
   },
 };

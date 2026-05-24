@@ -45,8 +45,9 @@ export async function middleware(request: NextRequest) {
   const isAdminRoute =
     pathWithoutLocale.startsWith("/admin") && pathWithoutLocale !== "/admin/login";
   const isApplyRoute = /^\/jobs\/[^/]+\/apply/.test(pathWithoutLocale);
+  const isMyApplicationsRoute = pathWithoutLocale === "/my-applications";
 
-  if (isAdminRoute || isApplyRoute) {
+  if (isAdminRoute || isApplyRoute || isMyApplicationsRoute) {
     const token = await getToken({
       req: request,
       secret: process.env.NEXTAUTH_SECRET,
@@ -63,6 +64,9 @@ export async function middleware(request: NextRequest) {
 
     if (isAdminRoute && token.role !== "ADMIN") {
       return NextResponse.redirect(new URL(`/${locale}`, request.url));
+    }
+    if (isMyApplicationsRoute && token.role === "ADMIN") {
+      return NextResponse.redirect(new URL(`/${locale}/admin`, request.url));
     }
   }
 

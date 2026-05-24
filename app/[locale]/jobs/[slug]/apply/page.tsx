@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "next-auth/react";
 import { provinces, districtsByProvince, municipalitiesByDistrict } from "@/lib/nepal-address";
 import { MAX_FILE_SIZE, ACCEPTED_FILE_TYPES } from "@/lib/constants";
 import type { Dictionary } from "@/dictionaries/en";
@@ -24,6 +26,7 @@ const STORAGE_KEY = (slug: string) => `apply-form-${slug}`;
 
 export default function ApplyPage() {
   const { locale, slug } = useParams<{ locale: string; slug: string }>();
+  const { data: session } = useSession();
   const [dict, setDict] = useState<Dictionary | null>(null);
   const [job, setJob] = useState<any>(null);
   const [step, setStep] = useState<Step>(1);
@@ -78,6 +81,17 @@ export default function ApplyPage() {
     }
     load();
   }, [locale, slug]);
+
+  // Pre-fill name/email from session if fields are empty after localStorage restore
+  useEffect(() => {
+    if (!session?.user) return;
+    if (!getValues("applicantName") && session.user.name) {
+      setValue("applicantName", session.user.name);
+    }
+    if (!getValues("applicantEmail") && session.user.email) {
+      setValue("applicantEmail", session.user.email);
+    }
+  }, [session, getValues, setValue]);
 
   // Persist form + step to localStorage
   function persistForm(nextStep?: Step) {
@@ -155,7 +169,14 @@ export default function ApplyPage() {
     });
   }
 
-  if (!dict) return null;
+  if (!dict) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <Skeleton className="mb-4 h-6 w-32" />
+        <Skeleton className="h-96 w-full rounded-lg" />
+      </div>
+    );
+  }
 
   if (success) {
     return (
@@ -248,9 +269,9 @@ export default function ApplyPage() {
                     <Select onValueChange={(v: any) => setValue("gender", v)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="MALE">{isEn ? "Male" : "पुरुष"}</SelectItem>
-                        <SelectItem value="FEMALE">{isEn ? "Female" : "महिला"}</SelectItem>
-                        <SelectItem value="OTHER">{isEn ? "Other" : "अन्य"}</SelectItem>
+                        <SelectItem value="MALE">{dict.admin.genders.MALE}</SelectItem>
+                        <SelectItem value="FEMALE">{dict.admin.genders.FEMALE}</SelectItem>
+                        <SelectItem value="OTHER">{dict.admin.genders.OTHER}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>

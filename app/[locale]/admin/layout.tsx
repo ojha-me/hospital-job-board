@@ -8,7 +8,7 @@ export default async function AdminLayout({
   children: React.ReactNode;
   params: { locale: string };
 }) {
-  const dict = await getDictionary(locale as any);
+  const dict = await getDictionary(locale as import("@/i18n-config").Locale);
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)]">

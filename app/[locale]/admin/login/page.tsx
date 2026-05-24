@@ -1,20 +1,29 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Dictionary } from "@/dictionaries/en";
 
 export default function AdminLoginPage() {
   const { locale } = useParams<{ locale: string }>();
   const router = useRouter();
+  const [dict, setDict] = useState<Dictionary | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    import(`@/dictionaries/${locale}`).then((m) =>
+      setDict(m[locale as "en" | "ne"] as Dictionary)
+    );
+  }, [locale]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,7 +35,7 @@ export default function AdminLoginPage() {
         redirect: false,
       });
       if (result?.error) {
-        setError("Invalid username or password.");
+        setError(dict?.admin.loginError ?? "Invalid username or password.");
       } else {
         router.push(`/${locale}/admin`);
         router.refresh();
@@ -34,17 +43,25 @@ export default function AdminLoginPage() {
     });
   }
 
+  if (!dict) {
+    return (
+      <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
+        <Skeleton className="h-64 w-80" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Admin Login</CardTitle>
-          <CardDescription>Sign in to access the admin panel.</CardDescription>
+          <CardTitle>{dict.admin.loginTitle}</CardTitle>
+          <CardDescription>{dict.admin.loginDesc}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{dict.admin.username}</Label>
               <Input
                 id="username"
                 autoComplete="username"
@@ -54,7 +71,7 @@ export default function AdminLoginPage() {
               />
             </div>
             <div>
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{dict.admin.password}</Label>
               <Input
                 id="password"
                 type="password"
@@ -66,7 +83,7 @@ export default function AdminLoginPage() {
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={isPending}>
-              {isPending ? "Signing in..." : "Sign In"}
+              {isPending ? dict.admin.signingIn : dict.admin.login}
             </Button>
           </form>
         </CardContent>

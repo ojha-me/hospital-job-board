@@ -19,6 +19,7 @@ export const jobSchema = z.object({
   departmentId: z.string().min(1, "Required"),
   isTalentPool: z.boolean().default(false),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
+  closesAt: z.string().optional().nullable(),
 });
 
 // Used as the react-hook-form resolver — no cv field (file is handled in state)
@@ -57,18 +58,6 @@ export const applicationFormSchema = z.object({
   experienceYears: z.string().optional(),
 });
 
-// Used in the server action — extends form schema with cv for server-side validation
-export const applicationSchema = applicationFormSchema.extend({
-  cv: z
-    .custom<File>((val) => val instanceof File, "Required")
-    .refine((file) => file.size <= MAX_FILE_SIZE, "File size must not exceed 5MB")
-    .refine(
-      (file) => (ACCEPTED_FILE_TYPES as readonly string[]).includes(file.type),
-      "Only PDF and DOCX files are allowed"
-    ),
-});
-
 export type DepartmentInput = z.infer<typeof departmentSchema>;
 export type JobInput = z.infer<typeof jobSchema>;
 export type ApplicationFormInput = z.infer<typeof applicationFormSchema>;
-export type ApplicationInput = z.infer<typeof applicationSchema>;

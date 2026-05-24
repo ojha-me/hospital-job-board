@@ -29,6 +29,7 @@ function JobsPage() {
   const [jobs, setJobs] = useState<any[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
   const [filters, setFilters] = useState({
     departmentId: searchParams.get("departmentId") || "",
     level: searchParams.get("level") || "",
@@ -53,14 +54,28 @@ function JobsPage() {
         getDepartments(),
       ]);
       setDict(d as Dictionary);
-      setJobs(jobsRes.data || []);
+      if (!jobsRes.success) {
+        setFetchError(true);
+      } else {
+        setJobs(jobsRes.data || []);
+      }
       setDepartments(depsRes.data || []);
       setLoading(false);
     }
     load();
   }, [locale, filters]);
 
-  if (!dict) return null;
+  if (!dict) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <Skeleton className="mb-4 h-10 w-64" />
+        <Skeleton className="mb-6 h-6 w-96" />
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -125,6 +140,12 @@ function JobsPage() {
           </Select>
         </div>
       </div>
+
+      {fetchError && (
+        <div className="mt-6 rounded-md bg-destructive/10 p-4 text-center text-sm text-destructive">
+          {dict.common.error}
+        </div>
+      )}
 
       <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {loading

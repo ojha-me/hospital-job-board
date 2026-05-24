@@ -13,11 +13,12 @@ const registerSchema = z.object({
 export async function registerUser(data: { name: string; email: string; password: string }) {
   try {
     const parsed = registerSchema.parse(data);
-    const existing = await prisma.user.findUnique({ where: { email: parsed.email } });
+    const normalizedEmail = parsed.email.toLowerCase();
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) return { success: false, error: "email_exists" };
     const hashed = hashPassword(parsed.password);
     await prisma.user.create({
-      data: { name: parsed.name, email: parsed.email, password: hashed },
+      data: { name: parsed.name, email: normalizedEmail, password: hashed },
     });
     return { success: true };
   } catch (error) {

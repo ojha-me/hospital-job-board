@@ -1,9 +1,18 @@
 import { PrismaClient } from "@prisma/client";
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
+declare global {
+  // eslint-disable-next-line no-var
+  var _prisma: PrismaClient | undefined;
+}
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+function createPrismaClient() {
+  return new PrismaClient();
+}
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+// In production, always use a singleton. In dev, store on globalThis so
+// hot-reloads reuse the same connection pool — but only after running
+// `prisma generate` to ensure the client schema matches the database schema.
+export const prisma: PrismaClient =
+  process.env.NODE_ENV === "production"
+    ? createPrismaClient()
+    : (globalThis._prisma ??= createPrismaClient());

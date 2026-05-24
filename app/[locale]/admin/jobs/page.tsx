@@ -18,18 +18,24 @@ import { useToast } from "@/components/ui/use-toast";
 import { JOB_LEVELS, JOB_STATUSES } from "@/lib/constants";
 import type { Dictionary } from "@/dictionaries/en";
 import type { JobInput } from "@/lib/validations";
+import type { Prisma } from "@prisma/client";
+
+type JobWithDepartment = Prisma.JobGetPayload<{ include: { department: true } }>;
+type Department = Prisma.DepartmentGetPayload<Record<string, never>>;
+
+type JobFormState = JobInput & { closesAt?: string };
 
 export default function JobsAdminPage() {
   const { locale } = useParams<{ locale: string }>();
   const { toast } = useToast();
   const [dict, setDict] = useState<Dictionary | null>(null);
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [departments, setDepartments] = useState<any[]>([]);
+  const [jobs, setJobs] = useState<JobWithDepartment[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [form, setForm] = useState<JobInput>({
+  const [form, setForm] = useState<JobFormState>({
     title_en: "",
     title_ne: "",
     description_en: "",
@@ -40,6 +46,7 @@ export default function JobsAdminPage() {
     departmentId: "",
     isTalentPool: false,
     status: "DRAFT",
+    closesAt: "",
   });
   const [isPending, startTransition] = useTransition();
 
@@ -51,8 +58,8 @@ export default function JobsAdminPage() {
         getDepartments(),
       ]);
       setDict(d as Dictionary);
-      setJobs(j.data || []);
-      setDepartments(deps.data || []);
+      setJobs((j.data || []) as JobWithDepartment[]);
+      setDepartments((deps.data || []) as Department[]);
       setLoading(false);
     }
     load();
@@ -70,11 +77,12 @@ export default function JobsAdminPage() {
       departmentId: departments[0]?.id || "",
       isTalentPool: false,
       status: "DRAFT",
+      closesAt: "",
     });
     setEditingId(null);
   }
 
-  function onEdit(job: any) {
+  function onEdit(job: JobWithDepartment) {
     setEditingId(job.id);
     setForm({
       title_en: job.title_en,
@@ -87,6 +95,7 @@ export default function JobsAdminPage() {
       departmentId: job.departmentId,
       isTalentPool: job.isTalentPool,
       status: job.status,
+      closesAt: job.closesAt ? new Date(job.closesAt).toISOString().split("T")[0] : "",
     });
     setOpen(true);
   }
@@ -94,13 +103,17 @@ export default function JobsAdminPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     startTransition(async () => {
-      const action = editingId ? updateJob(editingId, form) : createJob(form);
+      const input: JobInput = {
+        ...form,
+        closesAt: form.closesAt || null,
+      };
+      const action = editingId ? updateJob(editingId, input) : createJob(input);
       const result = await action;
       if (result.success) {
         setOpen(false);
         resetForm();
         const j = await getAllJobs();
-        setJobs(j.data || []);
+        setJobs((j.data || []) as JobWithDepartment[]);
         toast({ variant: "success", title: dict!.common.saveSuccess });
       } else {
         toast({ variant: "destructive", title: dict!.common.saveError });
@@ -115,7 +128,7 @@ export default function JobsAdminPage() {
       setDeleteId(null);
       if (result.success) {
         const j = await getAllJobs();
-        setJobs(j.data || []);
+        setJobs((j.data || []) as JobWithDepartment[]);
         toast({ variant: "success", title: dict!.common.deleteSuccess });
       } else {
         toast({ variant: "destructive", title: dict!.common.deleteError });
@@ -123,7 +136,14 @@ export default function JobsAdminPage() {
     });
   }
 
-  if (!dict) return null;
+  if (!dict) {
+    return (
+      <div>
+        <Skeleton className="mb-4 h-8 w-48" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -143,13 +163,14 @@ export default function JobsAdminPage() {
                 <TableHead>{dict.admin.department}</TableHead>
                 <TableHead>{dict.admin.level}</TableHead>
                 <TableHead>{dict.admin.status}</TableHead>
+                <TableHead>{dict.admin.closesAt}</TableHead>
                 <TableHead>{dict.admin.actions}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {jobs.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     {dict.admin.noData}
                   </TableCell>
                 </TableRow>
@@ -172,6 +193,11 @@ export default function JobsAdminPage() {
                     <Badge variant={job.isTalentPool ? "secondary" : "default"}>
                       {job.isTalentPool ? dict.admin.isTalentPool : dict.admin.activeVacancy}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {job.closesAt
+                      ? new Date(job.closesAt).toLocaleDateString()
+                      : dict.admin.noDeadline}
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-2">
@@ -233,7 +259,7 @@ export default function JobsAdminPage() {
                 <Textarea rows={3} value={form.requirements_ne} onChange={(e) => setForm((f) => ({ ...f, requirements_ne: e.target.value }))} required />
               </div>
             </div>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               <div>
                 <Label>{dict.admin.department}</Label>
                 <Select value={form.departmentId} onValueChange={(v) => setForm((f) => ({ ...f, departmentId: v }))}>
@@ -249,7 +275,7 @@ export default function JobsAdminPage() {
               </div>
               <div>
                 <Label>{dict.admin.level}</Label>
-                <Select value={form.level} onValueChange={(v: any) => setForm((f) => ({ ...f, level: v }))}>
+                <Select value={form.level} onValueChange={(v: string) => setForm((f) => ({ ...f, level: v as JobFormState["level"] }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {JOB_LEVELS.map((l) => (
@@ -262,7 +288,7 @@ export default function JobsAdminPage() {
               </div>
               <div>
                 <Label>{dict.admin.status}</Label>
-                <Select value={form.status} onValueChange={(v: any) => setForm((f) => ({ ...f, status: v }))}>
+                <Select value={form.status} onValueChange={(v: string) => setForm((f) => ({ ...f, status: v as JobFormState["status"] }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {JOB_STATUSES.map((s) => (
@@ -272,6 +298,14 @@ export default function JobsAdminPage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label>{dict.admin.closesAt}</Label>
+                <Input
+                  type="date"
+                  value={form.closesAt || ""}
+                  onChange={(e) => setForm((f) => ({ ...f, closesAt: e.target.value }))}
+                />
               </div>
             </div>
             <div className="flex items-center gap-2">
